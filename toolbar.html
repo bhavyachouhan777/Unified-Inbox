@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; height: 80px; display: flex; flex-direction: column;
+    background: #1e1f24; color: #e8e8ea;
+    font: 13px system-ui, sans-serif; user-select: none; overflow: hidden;
+    white-space: nowrap;
+  }
+  .row { display: flex; align-items: center; gap: 8px; padding: 0 8px; }
+  #row1 { height: 36px; }
+  #row2 { height: 44px; border-top: 1px solid #33353c; overflow-x: auto; overflow-y: hidden; }
+  .spacer { flex: 1; }
+
+  button {
+    background: rgba(255,255,255,.10); color: inherit; border: 0; cursor: pointer;
+    border-radius: 6px; padding: 4px 9px; font-size: 13px;
+  }
+  button:hover { background: rgba(255,255,255,.24); }
+  button.on { background: #3b5bdb; font-weight: 700; }
+
+  /* mode switch */
+  .mode { padding: 5px 14px; font-size: 13.5px; font-weight: 600; }
+
+  /* panel control groups (row 1) */
+  .group { display: flex; align-items: center; gap: 3px; padding: 3px 6px;
+           border-radius: 8px; background: #2a2c33; }
+  .label { opacity: .85; padding: 0 4px; }
+  .hint { opacity: .6; font-size: 12px; }
+
+  /* app chips (row 2): the WHOLE chip is clickable */
+  .chip {
+    display: flex; align-items: center; gap: 7px; padding: 5px 8px 5px 12px;
+    border-radius: 10px; background: #2a2c33; cursor: pointer; border: 2px solid transparent;
+    height: 34px;
+  }
+  .chip:hover { background: #363944; }
+  .chip.active { border-color: #3b5bdb; }
+  .chip .name { font-weight: 600; font-size: 13.5px; }
+  .badge {
+    background: #e03131; color: #fff; border-radius: 10px;
+    padding: 0 6px; font-size: 11px; font-weight: 700; text-align: center;
+  }
+  .chip button { padding: 5px 11px; font-size: 13px; font-weight: 600; }
+</style>
+</head>
+<body>
+  <div id="row1" class="row"></div>
+  <div id="row2" class="row"></div>
+
+<script>
+  const row1 = document.getElementById('row1');
+  const row2 = document.getElementById('row2');
+
+  function btn(parent, text, title, fn, on, cls) {
+    const b = document.createElement('button');
+    b.textContent = text; b.title = title || '';
+    if (on || cls) b.className = [on ? 'on' : '', cls || ''].join(' ').trim();
+    b.onclick = (e) => { e.stopPropagation(); fn(); };
+    parent.appendChild(b);
+    return b;
+  }
+
+  function controls(s, idx, label) {
+    const a = s.apps[idx];
+    const g = document.createElement('div');
+    g.className = 'group';
+    const lab = document.createElement('span');
+    lab.className = 'label';
+    lab.textContent = label + a.name + ' ' + Math.round(a.zoom * 100) + '%';
+    g.appendChild(lab);
+    btn(g, '−', 'Zoom out', () => api.zoom(idx, -0.05));
+    btn(g, '+', 'Zoom in',  () => api.zoom(idx,  0.05));
+    btn(g, 'Fit', 'Auto-fit to the panel width' + (a.manual ? ' (currently manual zoom)' : ' (on)'), () => api.fit(idx), !a.manual);
+    btn(g, '⟳', 'Reload ' + a.name, () => api.reload(idx));
+    return g;
+  }
+
+  api.onState((s) => {
+    row1.innerHTML = '';
+    row2.innerHTML = '';
+    const dual = s.mode === 'dual';
+
+    // ---- row 1: mode switch + zoom/reload controls ----
+    btn(row1, 'Single window', 'One app full window (Ctrl+1)', () => api.setMode('single'), !dual, 'mode');
+    btn(row1, 'Dual window',   'Two apps side by side (Ctrl+2)', () => api.setMode('dual'), dual, 'mode');
+    const sp = document.createElement('div'); sp.className = 'spacer'; row1.appendChild(sp);
+
+    if (dual) {
+      const hint = document.createElement('span');
+      hint.className = 'hint';
+      hint.textContent = 'Clicking an app fills: ' + (s.nextSide === 'left' ? 'Left' : 'Right');
+      row1.appendChild(hint);
+      row1.appendChild(controls(s, s.left, 'Left: '));
+      btn(row1, '⇄ Swap', 'Swap the two panels (Ctrl+G)', () => api.swap());
+      row1.appendChild(controls(s, s.right, 'Right: '));
+    } else {
+      row1.appendChild(controls(s, s.single, ''));
+    }
+
+    // ---- row 2: one big button per app ----
+    s.apps.forEach((a, i) => {
+      const chip = document.createElement('div');
+      const visible = dual ? (s.left === i || s.right === i) : s.single === i;
+      chip.className = 'chip' + (visible ? ' active' : '');
+      chip.title = dual
+        ? 'Click to show ' + a.name + ' in the ' + s.nextSide + ' panel'
+        : 'Click to show ' + a.name;
+      chip.onclick = () => api.chip(i);
+
+      const n = document.createElement('span');
+      n.className = 'name';
+      n.textContent = a.name;
+      chip.appendChild(n);
+
+      if (a.badge > 0) {
+        const b = document.createElement('span');
+        b.className = 'badge';
+        b.textContent = a.badge > 999 ? '999+' : a.badge;
+        chip.appendChild(b);
+      }
+
+      if (dual) {
+        btn(chip, 'Left',  'Show ' + a.name + ' in the LEFT panel',  () => api.setPanel('left', i),  s.left === i);
+        btn(chip, 'Right', 'Show ' + a.name + ' in the RIGHT panel', () => api.setPanel('right', i), s.right === i);
+      }
+      row2.appendChild(chip);
+    });
+  });
+  api.ready();
+</script>
+</body>
+</html>

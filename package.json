@@ -1,0 +1,54 @@
+{
+  "name": "unified-inbox",
+  "version": "1.0.0",
+  "description": "Gmail, Outlook, WhatsApp Web and Arattai Web in one window, with saved logins and a dual-window mode",
+  "main": "main.js",
+  "author": "Bhavya <bhavyachouhan777@gmail.com>",
+  "homepage": "https://github.com/bhavyachouhan777/unified-inbox",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win",
+    "dist:linux": "electron-builder --linux",
+    "dist": "electron-builder --win --linux"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.0.0"
+  },
+  "build": {
+    "appId": "com.bhavya.unifiedinbox",
+    "productName": "Unified Inbox",
+    "copyright": "Copyright (c) Bhavya",
+    "directories": { "output": "dist", "buildResources": "build" },
+    "files": ["main.js", "preload.js", "toolbar.html", "build/icon.png", "package.json"],
+    "win": {
+      "icon": "build/icon.png",
+      "target": [
+        { "target": "nsis", "arch": ["x64"] },
+        { "target": "portable", "arch": ["x64"] }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "artifactName": "UnifiedInbox-${version}-windows-setup.${ext}"
+    },
+    "portable": {
+      "artifactName": "UnifiedInbox-${version}-windows-portable.${ext}"
+    },
+    "linux": {
+      "icon": "build/icon.png",
+      "category": "Network",
+      "synopsis": "Gmail, Outlook and chat apps in one window",
+      "maintainer": "Bhavya <bhavyachouhan777@gmail.com>",
+      "artifactName": "UnifiedInbox-${version}-linux-${arch}.${ext}",
+      "target": [
+        { "target": "AppImage", "arch": ["x64"] },
+        { "target": "deb", "arch": ["x64"] }
+      ]
+    }
+  }
+}
